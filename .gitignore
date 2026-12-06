@@ -12,3 +12,6 @@ out/
 *.pdb
 *.obj
 *.user
+
+# Разрешаем библиотеки X-Plane SDK
+!libs/XPSDK/Libraries/Win/*.lib

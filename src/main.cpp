@@ -7,7 +7,7 @@
 #include "XPLMUtilities.h"
 
 #include "ImgWindow.h"
-#include "ImGee.h"
+#include "imgee.h"
 #include "Settings.h"
 
 #include <cmath>
