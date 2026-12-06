@@ -1,0 +1,47 @@
+name: Build AmbiX12 (Win / Mac / Linux)
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: win
+            cmake_args: -A x64
+            output_path: build/Release/win.xpl
+          - os: ubuntu-latest
+            platform: lin
+            cmake_args: -DCMAKE_BUILD_TYPE=Release
+            output_path: build/lin.xpl
+          - os: macos-latest
+            platform: mac
+            cmake_args: -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64"
+            output_path: build/mac.xpl
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Install Linux OpenGL dependencies
+      if: runner.os == 'Linux'
+      run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev
+
+    - name: Configure CMake
+      run: cmake -B build ${{ matrix.cmake_args }}
+
+    - name: Build Plugin
+      run: cmake --build build --config Release
+
+    - name: Upload XPL artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: AmbiX12-${{ matrix.platform }}
+        path: ${{ matrix.output_path }}
