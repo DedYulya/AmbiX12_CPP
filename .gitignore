@@ -1,0 +1,14 @@
+# Папки сборки CMake и Visual Studio
+build/
+out/
+.vs/
+.vscode/
+
+# Скомпилированные бинарники и временные файлы
+*.xpl
+*.dll
+*.lib
+*.exp
+*.pdb
+*.obj
+*.user
