@@ -1,9 +1,13 @@
-name: Build AmbiX12 (Win / Mac / Linux)
+name: Build & Release AmbiX12
 
 on:
   push:
     branches: [ "main" ]
+    tags: [ "v*" ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -45,3 +49,29 @@ jobs:
       with:
         name: AmbiX12-${{ matrix.platform }}
         path: ${{ matrix.output_path }}
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Download all artifacts
+      uses: actions/download-artifact@v4
+      with:
+        path: artifacts
+
+    - name: Package plugin folder
+      run: |
+        mkdir -p package/AmbiX12/64
+        cp artifacts/AmbiX12-win/win.xpl package/AmbiX12/64/
+        cp artifacts/AmbiX12-lin/lin.xpl package/AmbiX12/64/
+        cp artifacts/AmbiX12-mac/mac.xpl package/AmbiX12/64/
+        cd package
+        zip -r "../AmbiX12_${GITHUB_REF_NAME}.zip" AmbiX12
+
+    - name: Create GitHub Release
+      uses: softprops/action-gh-release@v2
+      with:
+        files: AmbiX12_${{ github.ref_name }}.zip
+        generate_release_notes: true
