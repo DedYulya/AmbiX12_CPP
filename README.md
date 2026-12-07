@@ -17,7 +17,7 @@
 * **Cross-Platform Native Binary:** Supports **Windows (x64)**, **macOS (Universal Intel & Apple Silicon)**, and **Linux (x64)** with no external Lua dependencies required.
 
 ### Installation
-1. Download the latest `AmbiX12_v*.zip` archive from the [Releases](https://github.com) page.
+1. Download the latest `AmbiX12_v*.zip` archive from the [Releases](https://github.com/DedYulya/AmbiX12_CPP/releases) page.
 2. Extract the `AmbiX12` folder into your `X-Plane 12/Resources/plugins/` directory.
    * Resulting path: `X-Plane 12/Resources/plugins/AmbiX12/64/win.xpl` (or `mac.xpl` / `lin.xpl`).
 3. Launch X-Plane 12.
