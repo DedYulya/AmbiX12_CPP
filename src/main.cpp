@@ -24,7 +24,6 @@ static bool g_initialized = false;
 static bool UiSliderFloat(const char* label, XPLMDataRef ref, float min_v, float max_v, float def_v, const char* fmt, float step, bool marks_unsaved = true) {
     if (!ref) return false;
     float val = XPLMGetDataf(ref);
-    // В C++ ImGee порядок: label, &val, def_v, min_v, max_v, fmt, flags, step
     if (ImGui::SliderWithReset(label, &val, def_v, min_v, max_v, fmt, 0, step)) {
         XPLMSetDataf(ref, val);
         if (marks_unsaved) g_ambi.settings_saved = false;
@@ -188,7 +187,6 @@ protected:
 
                 if (d.cars_lod) {
                     float lod_km = XPLMGetDataf(d.cars_lod) / 1000.0f;
-                    // Здесь тоже ставим 15.0f (default) перед 1.0f (min) и 35.0f (max)
                     if (ImGui::SliderWithReset("Road Traffic Visibility (km)", &lod_km, 15.0f, 1.0f, 35.0f, "%.0f km", 0, 1.0f)) {
                         XPLMSetDataf(d.cars_lod, lod_km * 1000.0f);
                         g_ambi.settings_saved = false;
@@ -321,8 +319,6 @@ PLUGIN_API int XPluginStart(char* outName, char* outSig, char* outDesc) {
     }
     g_ambi.config_path = path_str + "AmbiX12_settings.cfg";
 
-    // FindAllDataRefs();
-
     g_toggle_cmd = XPLMCreateCommand("DedYulya/AmbiX12/popup", "Toggle AmbiX12 Settings Window");
     XPLMRegisterCommandHandler(g_toggle_cmd, CommandHandler, 1, nullptr);
 
@@ -330,7 +326,6 @@ PLUGIN_API int XPluginStart(char* outName, char* outSig, char* outDesc) {
     g_menu_id = XPLMCreateMenu("AmbiX12", XPLMFindPluginsMenu(), g_menu_container_idx, MenuHandler, nullptr);
     XPLMAppendMenuItem(g_menu_id, "Open Settings", nullptr, 0);
 
-    // Первый вызов через 1 секунду после загрузки (как таймер в SASL3)
     XPLMRegisterFlightLoopCallback(FlightLoopCallback, 1.0f, nullptr);
 
     return 1;
