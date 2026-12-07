@@ -42,7 +42,7 @@
 * **Кросплатформавасць:** Натыўная падтрымка **Windows (x64)**, **macOS (Universal Intel і Apple Silicon)** і **Linux (x64)** без неабходнасці ўсталёўваць FlyWithLua або SASL.
 
 ### Усталёўка
-1. Спампуйце апошні архіў `AmbiX12_v*.zip` са старонкі [Releases](https://github.com).
+1. Спампуйце апошні архіў `AmbiX12_v*.zip` са старонкі [Releases](https://github.com/DedYulya/AmbiX12_CPP/releases).
 2. Распакуйце папку `AmbiX12` у дырэкторыю `X-Plane 12/Resources/plugins/`.
    * Выніковы шлях: `X-Plane 12/Resources/plugins/AmbiX12/64/win.xpl` (або `mac.xpl` / `lin.xpl`).
 3. Запусціце X-Plane 12.
