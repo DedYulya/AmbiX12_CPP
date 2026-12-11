@@ -77,9 +77,7 @@ struct AmbiDataRefs {
     XPLMDataRef stars_gain_photometric            = nullptr;
     XPLMDataRef static_plane_density              = nullptr;
     XPLMDataRef sun_glare_falloff_max             = nullptr;
-    XPLMDataRef terrain_dust                      = nullptr;
     XPLMDataRef terrain_far_lit_ratio             = nullptr;
-    XPLMDataRef terrain_spray                     = nullptr;
     XPLMDataRef use_system_time                   = nullptr;
     XPLMDataRef view_y_meters                     = nullptr;
     XPLMDataRef agl_meters                        = nullptr;
@@ -88,7 +86,6 @@ struct AmbiDataRefs {
     XPLMDataRef saturation_gain                   = nullptr;
     XPLMDataRef output_gamma                      = nullptr;
     XPLMDataRef airport_light_level               = nullptr;
-    XPLMDataRef instrument_brightness_1           = nullptr;
     XPLMDataRef masterVolume                      = nullptr;
     XPLMDataRef exteriorVolume                    = nullptr;
     XPLMDataRef interiorVolume                    = nullptr;

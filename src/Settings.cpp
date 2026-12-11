@@ -6,7 +6,6 @@
 
 AmbiState g_ambi;
 
-// Безопасные обёртки для чтения/записи (защита от nullptr)
 static inline void SetF(XPLMDataRef ref, float val) {
     if (ref) XPLMSetDataf(ref, val);
 }
@@ -93,9 +92,7 @@ void FindAllDataRefs() {
     d.stars_gain_photometric        = XPLMFindDataRef("sim/private/controls/stars/gain_photometric");
     d.static_plane_density          = XPLMFindDataRef("sim/private/controls/park/static_plane_density");
     d.sun_glare_falloff_max         = XPLMFindDataRef("sim/private/controls/sun/glare_falloff_max");
-    d.terrain_dust                  = XPLMFindDataRef("sim/private/controls/puff/terrain_dust_ratio");
     d.terrain_far_lit_ratio         = XPLMFindDataRef("sim/private/controls/terrain/far_lit_ratio");
-    d.terrain_spray                 = XPLMFindDataRef("sim/private/controls/puff/terrain_spray_ratio");
     d.use_system_time               = XPLMFindDataRef("sim/time/use_system_time");
     d.view_y_meters                 = XPLMFindDataRef("sim/graphics/view/view_y");
     d.agl_meters                    = XPLMFindDataRef("sim/flightmodel/position/y_agl");
@@ -104,7 +101,6 @@ void FindAllDataRefs() {
     d.saturation_gain               = XPLMFindDataRef("sim/private/controls/color_management/sdr/saturation");
     d.output_gamma                  = XPLMFindDataRef("sim/private/controls/color_management/sdr/output_gamma");
     d.airport_light_level           = XPLMFindDataRef("sim/graphics/scenery/airport_light_level");
-    d.instrument_brightness_1       = XPLMFindDataRef("sim/cockpit2/switches/instrument_brightness_ratio");
     d.masterVolume                  = XPLMFindDataRef("sim/operation/sound/master_volume_ratio");
     d.exteriorVolume                = XPLMFindDataRef("sim/operation/sound/exterior_volume_ratio");
     d.interiorVolume                = XPLMFindDataRef("sim/operation/sound/interior_volume_ratio");
@@ -128,7 +124,6 @@ void InitSettings() {
     SetF(d.ev100_min, 3.5f);
     SetF(d.expo_dec_speed, 600.0f);
     SetF(d.expo_inc_speed, 600.0f);
-    SetF(d.instrument_brightness_1, 1.0f);
     SetF(d.lightning_brightness, 5000.0f);
     SetF(d.lights_attenuation1, 4.25f);
     SetF(d.lights_attenuation2, 0.00015f);
@@ -162,7 +157,6 @@ void InitSettings() {
     SetF(d.skyc_max_dsf_vis_ever, 200000.0f);
     SetF(d.sun_glare_falloff_max, 200.0f);
 }
-
 void DefaultSettings() {
     auto& d = g_ambi.dr;
     SetF(d.airport_light_level, 1.0f);
@@ -170,21 +164,20 @@ void DefaultSettings() {
     SetF(d.bloom1, -5.9f);
     SetF(d.bloom_end_mip, 8.0f);
     SetF(d.bloom_exponent, 1.51f);
-    SetF(d.cars_lod, 15000.0f);
+    SetF(d.cars_lod, 30000.0f);
     SetF(d.cloud_ms_length, 50.0f);
     SetF(d.cloud_ms_attenuation, 0.125f);
     SetF(d.cloud_ms_attenuation_mix, 0.5f);
     SetF(d.cloud_opacity_floor, 0.01f);
     SetF(d.cloud_shadow_length, 2000.0f);
     SetF(d.cloud_sunset_threshold, -5.5f);
-    SetI(d.draw_cars, 3);
+    SetI(d.draw_cars, 4);
     g_ambi.road_trf = 1;
     SetF(d.ev100_max, 14.8f);
     SetF(d.ev100_min, 3.5f);
     SetF(d.expo_dec_speed, 5.0f);
     SetF(d.expo_inc_speed, 3.0f);
-    SetF(d.instrument_brightness_1, 0.75f);
-    SetF(d.lightning_brightness, 6.0f);
+    SetF(d.lightning_brightness, 5.0f);
     SetF(d.lights_attenuation1, 4.25f);
     SetF(d.lights_attenuation2, 0.00015f);
     SetF(d.lights_attenuation3, 0.0009f);
@@ -208,6 +201,8 @@ void DefaultSettings() {
     SetF(d.new_clouds_high_freq_amp, -0.85f);
     SetF(d.new_clouds_high_freq_rat, 7.3f);
     SetF(d.new_clouds_low_freq_rat, 8.0f);
+    SetF(d.new_clouds_march_seg_steps, 80.0f);
+    SetF(d.new_clouds_density, 25.0f);
     SetF(d.output_gamma, 1.0f);
     SetF(d.ozone_r, 2.427f);
     SetF(d.ozone_g, 1.508f);
@@ -235,13 +230,13 @@ void SaveSettings() {
     const auto& d = g_ambi.dr;
     std::vector<float> sv = {
         GetF(d.scattering_multi_rat, 1.25f),
-        GetF(d.new_clouds_density, 100.0f),
+        GetF(d.new_clouds_density, 25.0f),
         GetF(d.bloom_exponent, 1.51f),
         GetF(d.new_clouds_direct, 1.0f),
         GetF(d.new_clouds_high_freq_amp, -0.85f),
         GetF(d.new_clouds_high_freq_rat, 7.3f),
         GetF(d.new_clouds_low_freq_rat, 8.0f),
-        GetF(d.new_clouds_march_seg_count, 5.0f),
+        GetF(d.new_clouds_march_seg_count, 7.0f),
         GetF(d.ozone_r, 2.427f),
         GetF(d.ozone_g, 1.508f),
         GetF(d.ozone_b, 0.105f),
@@ -252,11 +247,11 @@ void SaveSettings() {
         GetF(d.saturation_gain, 1.0f),
         GetF(d.scattering_single_rat, 1.0f),
         g_ambi.placeholder,
-        GetF(d.cars_lod, 15000.0f),
+        GetF(d.cars_lod, 30000.0f),
         static_cast<float>(g_ambi.road_trf),
         g_ambi.placeholder,
-        GetF(d.terrain_spray, 1.0f),
-        GetF(d.terrain_dust, 1.0f),
+        g_ambi.placeholder,
+        g_ambi.placeholder,
         g_ambi.placeholder
     };
 
@@ -309,8 +304,6 @@ void LoadSettings() {
     SetF(d.scattering_single_rat,      sv[16]);
     SetF(d.cars_lod,                   sv[18]);
     g_ambi.road_trf = static_cast<int>(sv[19]);
-    SetF(d.terrain_spray,              sv[21]);
-    SetF(d.terrain_dust,               sv[22]);
 
     g_ambi.settings_saved = true;
 }
