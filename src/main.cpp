@@ -1,3 +1,9 @@
+/*
+ *  AmbiX12 for X-Plane 12.4.5+
+ *  Copyleft 2017, 2027 Vital Dziadziula
+ *  Licensed under the GNU General Public License v3.0
+ */
+
 #include "XPLMPlugin.h"
 #include "XPLMDisplay.h"
 #include "XPLMGraphics.h"
@@ -21,6 +27,7 @@ static XPLMMenuID g_menu_id = nullptr;
 static XPLMCommandRef g_toggle_cmd = nullptr;
 static bool g_initialized = false;
 
+// Helper wrapper for float sliders with reset button and mouse-wheel step control
 static bool UiSliderFloat(const char* label, XPLMDataRef ref, float min_v, float max_v, float def_v, const char* fmt, float step, bool marks_unsaved = true) {
     if (!ref) return false;
     float val = XPLMGetDataf(ref);
@@ -32,12 +39,13 @@ static bool UiSliderFloat(const char* label, XPLMDataRef ref, float min_v, float
     return false;
 }
 
+// Main floating ImGui window class
 class AmbiX12Window : public ImgWindow {
 public:
     AmbiX12Window(int left, int top, int right, int bottom)
         : ImgWindow(left, top, right, bottom, xplm_WindowDecorationRoundRectangle, xplm_WindowLayerFloatingWindows) {
         SetWindowTitle("AmbiX12 - Environment Control");
-        SetWindowResizingLimits(540, 445, 540, 445);
+        SetWindowResizingLimits(540, 445, 540, 445); // Lock window dimensions
     }
 
 protected:
@@ -46,6 +54,7 @@ protected:
         float qnh = d.barometer_sealevel_inhg ? XPLMGetDataf(d.barometer_sealevel_inhg) : 29.92f;
         int hpa   = static_cast<int>(std::round(qnh * 33.8639f));
 
+        // --- Header Bar (Title, Version Badge, QNH Readout & Altimeter Sync Buttons) ---
         char header_buf[128];
         std::snprintf(header_buf, sizeof(header_buf), "**AmbiX12** <badge orange>v2.0.1</badge>   |   QNH: **%d hPa** / **%.2f inHg**", hpa, qnh);
         ImGui::MD::Text(header_buf);
@@ -73,10 +82,12 @@ protected:
         ImGui::Separator();
         ImGui::Spacing();
 
+        // Store vertical Y position of the tab bar to align the Real Time toggle later
         float tabs_y = ImGui::GetCursorPosY();
 
         if (ImGui::BeginTabBar("AmbiX12Tabs")) {
 
+            // --- Tab 1: Clouds & Atmosphere ---
             if (ImGui::BeginTabItem("Clouds & Atmo")) {
                 ImGui::Spacing();
                 UiSliderFloat("Atmospheric Scattering", d.scattering_multi_rat,       0.0f,   2.0f,   1.25f, "%.2f", 0.01f);
@@ -97,6 +108,7 @@ protected:
                 ImGui::EndTabItem();
             }
 
+            // --- Tab 2: Color & Lighting ---
             if (ImGui::BeginTabItem("Color & Lights")) {
                 ImGui::Spacing();
                 UiSliderFloat("Ozone Scattering Red",    d.ozone_r,               0.0f,  5.0f,  2.427f, "%.2f", 0.01f);
@@ -109,6 +121,7 @@ protected:
                 UiSliderFloat("Saturation Gain",         d.saturation_gain,       0.0f,  2.0f,  1.000f, "%.2f", 0.01f);
                 ImGui::EndTabItem();
             }
+            // --- Tab 3: Sound Volume Mixer (Rotary Knobs + Level Bars) ---
             if (ImGui::BeginTabItem("Sound Volume")) {
                 ImGui::Spacing();
 
@@ -137,6 +150,7 @@ protected:
 
                 const float col_w = 196.0f;
 
+                // Left column
                 ImGui::BeginGroup();
                 audio_channel("master",   "Master Volume",     d.masterVolume,   col_w);
                 audio_channel("exterior", "Aircraft Exterior", d.exteriorVolume, col_w);
@@ -144,6 +158,7 @@ protected:
                 audio_channel("enviro",   "Environmental",     d.enviroVolume,   col_w);
                 ImGui::EndGroup();
 
+                // Right column
                 ImGui::SameLine(275.0f);
                 ImGui::BeginGroup();
                 audio_channel("pilot",    "Pilot",             d.pilotVolume,    col_w);
@@ -155,6 +170,7 @@ protected:
                 ImGui::EndTabItem();
             }
 
+            // --- Tab 4: Miscellaneous Settings ---
             if (ImGui::BeginTabItem("Misc Settings")) {
                 ImGui::Spacing();
 
@@ -190,7 +206,7 @@ protected:
 
                 if (d.cars_lod) {
                     float lod_km = XPLMGetDataf(d.cars_lod) / 1000.0f;
-                    if (ImGui::SliderWithReset("Road Traffic Visibility", &lod_km, 30.0f, 1.0f, 35.0f, "%.0f km", 0, 1.0f)) {
+                    if (ImGui::SliderWithReset("Road Traffic Visibility (km)", &lod_km, 30.0f, 1.0f, 35.0f, "%.0f km", 0, 1.0f)) {
                         XPLMSetDataf(d.cars_lod, lod_km * 1000.0f);
                         g_ambi.settings_saved = false;
                     }
@@ -208,6 +224,8 @@ protected:
 
             ImGui::EndTabBar();
         }
+
+        // --- Persistent Real Time Toggle (Top-Right of Tab Bar) ---
         ImGui::SetCursorPosY(tabs_y);
         ImGui::SetCursorPosX(438.0f);
         if (d.use_system_time) {
@@ -218,6 +236,7 @@ protected:
             ImGui::TimedTooltip::Text("Use Real System Time");
         }
 
+        // --- Bottom Action Bar (Centered Preset Buttons) ---
         ImGui::SetCursorPosY(395.0f);
         ImGui::Separator();
         ImGui::Spacing();
@@ -231,6 +250,7 @@ protected:
 
         ImGui::SetCursorPosX(start_x);
 
+        // Highlight SAVE SETTINGS button in red when unsaved changes exist
         bool was_unsaved = !g_ambi.settings_saved;
         if (was_unsaved) {
             ImGui::PushStyleColor(ImGuiCol_Button, 0xFF2222AA);
@@ -258,6 +278,7 @@ protected:
 
 static AmbiX12Window* g_window = nullptr;
 
+// Creates (centered on screen) or toggles visibility of the main window
 static void ToggleWindow() {
     if (!g_window) {
         int screen_w = 1920, screen_h = 1080;
@@ -269,15 +290,18 @@ static void ToggleWindow() {
     g_window->SetVisible(!g_window->GetVisible());
 }
 
+// Custom X-Plane command callback ("DedYulya/AmbiX12/popup")
 static int CommandHandler(XPLMCommandRef, XPLMCommandPhase inPhase, void*) {
     if (inPhase == xplm_CommandBegin) ToggleWindow();
     return 0;
 }
 
+// Top-level Plugins menu callback
 static void MenuHandler(void*, void*) {
     ToggleWindow();
 }
 
+// Per-frame flight loop callback for initialization and real-time updates
 static float FlightLoopCallback(float, float, int, void*) {
     if (!g_initialized) {
         FindAllDataRefs();
@@ -291,14 +315,17 @@ static float FlightLoopCallback(float, float, int, void*) {
     UpdateDynamicStarGain();
     UpdateRoadTraffic();
 
-    return -1.0f;
+    return -1.0f; // Run every simulator frame
 }
+
+// --- X-Plane SDK Plugin Entry Points ---
 
 PLUGIN_API int XPluginStart(char* outName, char* outSig, char* outDesc) {
     std::strcpy(outName, "AmbiX12");
     std::strcpy(outSig,  "DedYulya.AmbiX12.native");
     std::strcpy(outDesc, "AmbiX12 Environment & Sound Control for X-Plane 12.4.5+");
 
+    // Resolve plugin root directory to store AmbiX12_settings.cfg
     char plugin_path[512] = {0};
     XPLMGetPluginInfo(XPLMGetMyID(), nullptr, plugin_path, nullptr, nullptr);
     std::string path_str(plugin_path);
@@ -312,6 +339,7 @@ PLUGIN_API int XPluginStart(char* outName, char* outSig, char* outDesc) {
     }
     g_ambi.config_path = path_str + "AmbiX12_settings.cfg";
 
+    // Register toggle command and menu item
     g_toggle_cmd = XPLMCreateCommand("DedYulya/AmbiX12/popup", "Toggle AmbiX12 Settings Window");
     XPLMRegisterCommandHandler(g_toggle_cmd, CommandHandler, 1, nullptr);
 
@@ -319,6 +347,7 @@ PLUGIN_API int XPluginStart(char* outName, char* outSig, char* outDesc) {
     g_menu_id = XPLMCreateMenu("AmbiX12", XPLMFindPluginsMenu(), g_menu_container_idx, MenuHandler, nullptr);
     XPLMAppendMenuItem(g_menu_id, "Open Settings", nullptr, 0);
 
+    // Schedule flight loop callback 1 second after startup so private DataRefs are ready
     XPLMRegisterFlightLoopCallback(FlightLoopCallback, 1.0f, nullptr);
 
     return 1;

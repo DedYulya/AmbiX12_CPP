@@ -1,3 +1,9 @@
+/*
+ *  AmbiX12 for X-Plane 12.4.5+
+ *  Copyleft 2017, 2027 Vital Dziadziula
+ *  Licensed under the GNU General Public License v3.0
+ */
+
 #include "Settings.h"
 #include <cmath>
 #include <algorithm>
@@ -6,6 +12,7 @@
 
 AmbiState g_ambi;
 
+// Null-safe wrappers for reading and writing X-Plane DataRefs
 static inline void SetF(XPLMDataRef ref, float val) {
     if (ref) XPLMSetDataf(ref, val);
 }
@@ -16,6 +23,7 @@ static inline void SetI(XPLMDataRef ref, int val) {
     if (ref) XPLMSetDatai(ref, val);
 }
 
+// Resolves all X-Plane DataRef pointers (called once after simulator startup)
 void FindAllDataRefs() {
     auto& d = g_ambi.dr;
     d.airport_lights_on             = XPLMFindDataRef("sim/graphics/scenery/airport_lights_on");
@@ -110,6 +118,7 @@ void FindAllDataRefs() {
     d.enviroVolume                  = XPLMFindDataRef("sim/operation/sound/enviro_volume_ratio");
     d.uiVolume                      = XPLMFindDataRef("sim/operation/sound/ui_volume_ratio");
 }
+// Applies base visual tweaks on plugin initialization
 void InitSettings() {
     auto& d = g_ambi.dr;
     SetF(d.bloom1, -5.0f);
@@ -157,6 +166,8 @@ void InitSettings() {
     SetF(d.skyc_max_dsf_vis_ever, 200000.0f);
     SetF(d.sun_glare_falloff_max, 200.0f);
 }
+
+// Restores vanilla X-Plane 12 default values when "DEFAULT SETTINGS" is clicked
 void DefaultSettings() {
     auto& d = g_ambi.dr;
     SetF(d.airport_light_level, 1.0f);
@@ -224,6 +235,7 @@ void DefaultSettings() {
     SetF(d.saturation_gain, 1.0f);
     g_ambi.settings_saved = false;
 }
+// Serializes current user settings to AmbiX12_settings.cfg (24-line format)
 void SaveSettings() {
     if (g_ambi.config_path.empty()) return;
 
@@ -264,6 +276,7 @@ void SaveSettings() {
     }
 }
 
+// Loads user settings from AmbiX12_settings.cfg or creates a default file if missing
 void LoadSettings() {
     if (g_ambi.config_path.empty()) return;
 
@@ -308,6 +321,7 @@ void LoadSettings() {
     g_ambi.settings_saved = true;
 }
 
+// Syncs Pilot, Copilot, and Standby altimeters with current local sea-level QNH
 void SetQnhBaro() {
     float qnh = GetF(g_ambi.dr.barometer_sealevel_inhg, 29.92f);
     SetF(g_ambi.dr.barometer_setting_pilot, qnh);
@@ -315,12 +329,14 @@ void SetQnhBaro() {
     SetF(g_ambi.dr.barometer_setting_stby, qnh);
 }
 
+// Sets Pilot, Copilot, and Standby altimeters to standard pressure (29.92 inHg / 1013 hPa)
 void SetStdBaro() {
     SetF(g_ambi.dr.barometer_setting_pilot, 29.92f);
     SetF(g_ambi.dr.barometer_setting_copilot, 29.92f);
     SetF(g_ambi.dr.barometer_setting_stby, 29.92f);
 }
 
+// Adjusts photometric star brightness dynamically based on MSL (65%) and AGL (35%) altitude
 void UpdateDynamicStarGain() {
     float msl_m = std::max(0.0f, GetF(g_ambi.dr.view_y_meters));
     float agl_m = std::max(0.0f, GetF(g_ambi.dr.agl_meters));
@@ -335,6 +351,7 @@ void UpdateDynamicStarGain() {
     SetF(g_ambi.dr.stars_gain_photometric, min_gain + (max_gain - min_gain) * combined);
 }
 
+// Overrides airport runway/taxiway and VASI/PAPI lights (0 = AUTO, 1 = ON, 2 = OFF)
 void UpdateAirportLights() {
     auto& d = g_ambi.dr;
     if (g_ambi.airport_lights == 1) {
@@ -366,6 +383,7 @@ void UpdateAirportLights() {
     }
 }
 
+// Toggles X-Plane default road traffic density
 void UpdateRoadTraffic() {
     SetI(g_ambi.dr.draw_cars, (g_ambi.road_trf == 1) ? 5 : 0);
 }
